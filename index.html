@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ARmonia</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f0f12">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0f0f12;--card:#1a1a20;--tx:#f1f1f4;--mu:#92929e;--ln:#2b2b34;--ac:#9b7bff;--bad:#ff6b78;--ok:#3fd69a;--blue:#2f62d9}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 14px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:17px;margin:0}
+.top a{border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:6px 10px;color:var(--mu);text-decoration:none;font-size:12px}
+main{padding:12px 14px 90px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:9px;padding:9px 10px}
+input,select,textarea{width:100%}
+button{cursor:pointer}
+.pri{background:var(--ac);border-color:var(--ac);color:#14101f;font-weight:600}
+#q{margin-top:10px}
+nav{display:flex;overflow-x:auto;margin-top:6px;border-bottom:1px solid var(--ln)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;color:var(--mu);flex:1 0 auto}
+nav button[aria-current=true]{border-color:var(--ac);color:var(--ac);font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.bar>*{flex:1;min-width:140px}
+.mu{color:var(--mu);font-size:12px}
+#stats{margin-bottom:8px}
+.board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;scroll-snap-type:x proximity}
+.col{flex:0 0 min(84vw,290px);min-width:0;background:#141418;border:1px solid var(--ln);border-top:2px solid var(--c,var(--ac));border-radius:12px;padding:10px;scroll-snap-align:start}
+.col h3{display:flex;justify-content:space-between;margin:0 0 10px;font-size:14px}
+.col h3 span{background:var(--ln);border-radius:20px;padding:0 9px;color:var(--mu);font-size:12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;margin-bottom:10px;overflow:hidden;padding:10px}
+.prop{padding:0}
+.ph{height:130px;overflow:hidden;grid-template:100%/100%;justify-items:center;background:linear-gradient(135deg,#2a2640,#1c2a35);display:grid;place-items:center;font-size:34px}
+.ph img{width:100%;height:100%;min-height:0;object-fit:cover;justify-self:stretch}
+.when{background:var(--blue);padding:5px 10px;font-weight:600;font-size:12px}
+.body{padding:10px}
+.chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.chip{background:var(--ln);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--mu)}
+.chip.ok{background:#12362a;color:var(--ok)}
+.chip.rate{background:#3a3014;color:#f0c24b;font-weight:700}
+.price{color:var(--ac);font-weight:700;font-size:15px}
+.m2{color:var(--ok);margin:5px 0}
+.row{display:flex;gap:8px;margin-top:8px;align-items:center}
+.row>*{flex:1;min-width:0;text-align:center}
+.btn{display:block;border:1px solid var(--ln);background:#22222a;border-radius:9px;padding:8px;color:var(--tx);text-decoration:none}
+.btn.wa{background:#10352a;color:var(--ok);border-color:#1d5140}
+.btn.off{opacity:.4}
+.acts button,.acts select{background:none;border:0;color:var(--mu);padding:6px 0}
+.acts button:first-child{color:var(--ac)}
+.rates{display:none;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.rates.open{display:grid}
+.rates select{padding:6px}
+.high{color:var(--bad)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{font-size:12px;color:var(--mu);display:block}
+.chk{display:flex;gap:8px;align-items:center}
+.chk input{width:auto}
+.full{grid-column:1/-1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+td,th{border:1px solid var(--ln);padding:8px;text-align:left;white-space:nowrap}
+a{color:var(--ac)}
+#msg{min-height:18px;color:var(--ac);font-size:13px}
+#add{position:fixed;right:18px;bottom:22px;width:54px;height:54px;border-radius:50%;background:#6d3fe0;border:0;font-size:28px;line-height:1;color:#fff;box-shadow:0 6px 18px #0009;z-index:6}
+</style>
+</head>
+<body>
+<header>
+<div class="top"><h1>🏠 ARmonia</h1><span class="mu">v1 · solo este teléfono</span></div>
+<input id="q" type="search" aria-label="Buscar" placeholder="🔍 Buscar por dirección, zona, precio...">
+<nav id="nav"></nav>
+</header>
+<main><div id="msg" role="status"></div><div class="mu" id="stats"></div><div id="view"></div></main>
+<button id="add" aria-label="Cargar propiedad">+</button>
+<script>
+const STAGES=["Nueva","Evaluando","Agendada","Visitada","Favorita","Oferta","Descartada"];
+const CRIT=[["ubi","Ubicación"],["est","Estado"],["pre","Precio"],["luz","Luz"]];
+const TABS=["Tablero","Ranking","Comparar","Mapa","Conversar","Agenda","Cargar","Datos"];
+const COLORS={Nueva:"#8a8a96",Evaluando:"#e0a53a",Agendada:"#3f7cf0",Visitada:"#9b7bff",Favorita:"#3fd69a",Oferta:"#f08a4b",Descartada:"#6b3a40"};
+const EXTRA=["contacto","cochera","balcon","luminosidad","antig","expensas","condicion","amen"];
+const altura=d=>String(d).trim().replace(/(\s)(\d{3,5})$/,(m,e,n)=>e+Math.floor(n/100)*100);
+const KEY="armonia-app-v1";
+const LF=["fecha","rol","nombre","canal","objetivo","dijo","mensaje","avisos","respuesta","tel","prox","hecho"];
+const demo=(id,dir,zona,tipo,precio,cub,tot,amb,etapa,r)=>({id,dir,zona,tipo,precio,cub,tot,amb,etapa,r,op:"Venta",inmo:"Inmobiliaria ficticia",tel:"",url:"",notas:"Dato de ejemplo",foto:"",demo:true,log:[]});
+let props=[
+ {...demo("d1","Calle Ejemplo 100","Zona A","PH",70000,80,80,3,"Agendada",{ubi:4,est:3,pre:4,luz:3}),dorm:2,credito:true,visita:"2026-12-02T15:00"},
+ demo("d2","Pasaje Muestra 250","Zona B","Casa",95000,110,180,4,"Favorita",{ubi:5,est:3,pre:3,luz:5}),
+ demo("d3","Av. Prueba 900","Zona A","Departamento",68000,55,60,2,"Nueva",{})
+];
+let tab="Tablero",q="",zona="",inmo="",edit=null,sel=[],saved=true;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))props=s.map(clean)}catch(e){}
+
+const $=s=>document.querySelector(s);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function num(v){const n=Number(v);return Number.isFinite(n)&&n>0?n:0}
+function clean(p){
+ const s=k=>String(p[k]??"");
+ const r={};CRIT.forEach(([k])=>{const n=num(p.r&&p.r[k]);if(n>=1&&n<=5)r[k]=n});
+ return{...Object.fromEntries(EXTRA.map(k=>[k,s(k)])),id:s("id")||"p"+Date.now()+Math.random().toString(36).slice(2,7),dir:s("dir"),zona:s("zona"),tipo:s("tipo")||"Casa",op:s("op")||"Venta",
+ precio:num(p.precio),cub:num(p.cub),tot:num(p.tot),amb:num(p.amb),dorm:num(p.dorm),credito:!!p.credito,visita:/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s("visita"))?s("visita"):"",etapa:STAGES.includes(p.etapa)?p.etapa:"Nueva",r,
+ inmo:s("inmo"),tel:s("tel"),url:/^https?:\/\//i.test(s("url"))?s("url"):"",notas:s("notas"),foto:/^data:image\//.test(s("foto"))?s("foto"):"",demo:!!p.demo,log:cleanLog(p.log)};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(props));saved=true}catch(e){saved=false}
+ if(!saved)say("No se pudo guardar en este navegador. Copiá el respaldo desde Datos.")}
+function say(t){$("#msg").textContent=t}
+const m2=p=>p.cub&&p.precio?Math.round(p.precio/p.cub):0;
+const score=p=>{const v=Object.values(p.r);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+const usd=n=>n?"USD "+n.toLocaleString("es-AR"):"—";
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+const zoneAvg=p=>avg(props.filter(x=>x.zona===p.zona&&x.op===p.op&&x.etapa!=="Descartada").map(m2).filter(Boolean));
+const visible=()=>props.filter(p=>(!zona||p.zona===zona)&&(!inmo||p.inmo===inmo)&&(p.dir+" "+p.zona+" "+p.inmo+" "+p.precio).toLowerCase().includes(q.toLowerCase()));
+
+const mask=t=>{const n=String(t||"").replace(/\D/g,"");return n?"•••• "+n.slice(-4):""};
+const when=v=>"📅 "+new Date(v).toLocaleString("es-AR",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+function card(p){
+ const a=zoneAvg(p),v=m2(p),high=a&&v>a*1.05,sc=score(p),n=String(p.tel||"").replace(/\D/g,""),id=esc(p.id);
+ return `<article class="card prop">
+ <div class="ph">${p.foto?`<img src="${esc(p.foto)}" alt="Foto de ${esc(p.dir)}">`:"🏠"}</div>
+ ${p.visita?`<div class="when">${esc(when(p.visita))}</div>`:""}
+ <div class="body"><b>${esc(p.dir)}</b><div class="mu">${esc(p.zona)} · ${esc(p.op)}</div>
+ <div class="chips"><span class="chip">${esc(p.tipo)}</span><span class="price">${usd(p.precio)}</span>${p.credito?'<span class="chip ok">Apto crédito</span>':""}</div>
+ <div>${p.cub||"—"} m² cub. · ${p.tot||"—"} m² tot. · ${p.amb||"—"} amb.${p.dorm?" · "+p.dorm+" dorm.":""}</div>
+ ${v?`<div class="m2 ${high?"high":""}">${usd(v)}/m² cub.${high?" ↑ sobre la zona":""}</div>`:""}
+ <div class="mu">${esc([p.cochera==="Sí"?"Cochera":"",p.balcon==="Sí"?"Balcón":"",p.luminosidad,p.condicion,p.antig?p.antig+" años":"",p.expensas?"Expensas $"+Number(p.expensas).toLocaleString("es-AR"):"",p.amen].filter(Boolean).join(" · "))}</div>
+ <div class="mu">${esc(p.inmo)} ${esc(p.contacto)} ${mask(p.tel)}</div>
+ <div class="chips"><span class="mu">Mi puntaje:</span><span class="chip rate">${sc?sc.toFixed(1):"—"}</span></div>
+ <div class="mu">${esc(p.notas)}</div>
+ <div class="row">${p.url?`<a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Ver pub.</a>`:'<span class="btn off">Ver pub.</span>'}${n.length>=10?`<a class="btn wa" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="btn wa off">WhatsApp</span>'}</div>
+ <div class="rates">${CRIT.map(([k,t])=>`<label>${t}<select data-rate="${k}" data-id="${id}"><option value="">–</option>${[1,2,3,4,5].map(i=>`<option ${p.r[k]===i?"selected":""}>${i}</option>`).join("")}</select></label>`).join("")}</div>
+ <div class="row acts"><button data-open="${id}">Calificar</button><button data-edit="${id}">Editar</button><select aria-label="Estado" data-stage="${id}">${STAGES.map(x=>`<option ${p.etapa===x?"selected":""}>${x}</option>`).join("")}</select></div>
+ </div></article>`;
+}
+function filters(){
+ const opts=(k,all,cur)=>`<option value="">${all}</option>`+[...new Set(props.map(p=>p[k]).filter(Boolean))].sort().map(x=>`<option ${x===cur?"selected":""}>${esc(x)}</option>`).join("");
+ return `<div class="bar"><select id="zona" aria-label="Zona">${opts("zona","Todas las zonas",zona)}</select><select id="inmo" aria-label="Inmobiliaria">${opts("inmo","Todas las inmobiliarias",inmo)}</select></div><div id="list"></div>`;
+}
+function list(){
+ const v=visible();
+ if(tab==="Tablero"){const order=[...STAGES].sort((a,b)=>!v.some(p=>p.etapa===a)-!v.some(p=>p.etapa===b));return `<div class="board">${order.map(s=>{const c=v.filter(p=>p.etapa===s);return `<section class="col" style="--c:${COLORS[s]}"><h3>${s}<span>${c.length}</span></h3>${c.map(card).join("")||'<div class="mu">Vacío</div>'}</section>`}).join("")}</div>`}
+ if(tab==="Mapa")return `<p class="mu">Todavía sin mapa integrado: cada dirección se abre en Google Maps.</p>${v.map(p=>`<article class="card"><b>${esc(p.dir)}</b><div class="mu">${esc(p.zona)}</div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.dir+", "+p.zona+", Argentina")}" target="_blank" rel="noopener">📍 Ver en el mapa</a></article>`).join("")}`;
+ const r=v.filter(p=>p.etapa!=="Descartada").sort((a,b)=>(Object.keys(b.r).length===4)-(Object.keys(a.r).length===4)||score(b)-score(a)||m2(a)-m2(b));
+ if(tab==="Ranking")return `<div class="scroll"><table><tr><th>#</th><th>Propiedad</th><th>Puntaje</th><th>Precio</th><th>USD/m²</th><th>Etapa</th></tr>${r.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.dir)}</td><td>${score(p)?score(p).toFixed(1)+" ("+Object.keys(p.r).length+"/4)":"sin calificar"}</td><td>${usd(p.precio)}</td><td>${m2(p)||"—"}</td><td>${p.etapa}</td></tr>`).join("")}</table></div>`;
+ const s=sel.map(id=>props.find(p=>p.id===id)).filter(Boolean);
+ const rows=[["Zona",p=>esc(p.zona)],["Precio",p=>usd(p.precio)],["m² cubiertos",p=>p.cub||"—"],["m² totales",p=>p.tot||"—"],["Ambientes",p=>p.amb||"—"],["USD/m²",p=>m2(p)||"—"],...CRIT.map(([k,n])=>[n,p=>p.r[k]||"—"]),["Puntaje",p=>score(p)?score(p).toFixed(1):"—"]];
+ return `<p class="mu">Elegí hasta 3.</p>${v.map(p=>`<div><label><input type="checkbox" style="width:auto" data-cmp="${esc(p.id)}" ${sel.includes(p.id)?"checked":""}> ${esc(p.dir)}</label></div>`).join("")}
+ ${s.length?`<div class="scroll"><table><tr><th></th>${s.map(p=>`<th>${esc(p.dir)}</th>`).join("")}</tr>${rows.map(([n,f])=>`<tr><th>${n}</th>${s.map(p=>`<td>${f(p)}</td>`).join("")}</tr>`).join("")}</table></div>`:""}`;
+}
+function formView(){
+ const p=props.find(x=>x.id===edit)||{};
+ const f=(k,l,t="text",x="")=>`<label>${l}<input name="${k}" type="${t}" value="${esc(p[k]||"")}" ${x}></label>`;
+ const o=(k,l,a)=>`<label>${l}<select name="${k}">${a.map(v=>`<option ${p[k]===v?"selected":""}>${v}</option>`).join("")}</select></label>`;
+ return `<h3>${p.id?"Editar propiedad":"Cargar propiedad"}</h3><form id="f">
+ ${f("url","Link de la publicación","url")}${f("dir","Dirección (se redondea la altura)","text",'required placeholder="Agüero 1400"')}${f("zona","Zona","text","required")}
+ ${o("tipo","Tipo",["Casa","PH","Departamento","Terreno","Local"])}${o("op","Operación",["Venta","Alquiler"])}
+ ${f("precio","Precio en USD","number",'min="0"')}${f("cub","m² cubiertos","number",'min="0"')}${f("tot","m² totales","number",'min="0"')}${f("amb","Ambientes","number",'min="0"')}
+ ${f("dorm","Dormitorios","number",'min="0"')}${f("visita","Visita agendada","datetime-local")}<label class="chk"><input type="checkbox" name="credito" ${p.credito?"checked":""}>Apto crédito</label>
+ ${o("cochera","Cochera",["","Sí","No"])}${o("balcon","Balcón",["","Sí","No"])}${o("luminosidad","Luminosidad",["","Muy luminoso","Luminoso","Poca luz"])}
+ ${o("condicion","Estado del inmueble",["","A estrenar","Muy bueno","Bueno","A refaccionar"])}${f("antig","Antigüedad (años)","number",'min="0"')}${f("expensas","Expensas en $","number",'min="0"')}${f("amen","Amenities","text",'placeholder="SUM, pileta, parrilla"')}
+ ${f("inmo","Inmobiliaria")}${f("contacto","Contacto (nombre y apellido)")}${f("tel","Teléfono","tel")}
+ <label>📷 Sacar foto<input id="cam" type="file" accept="image/*" capture="environment"></label>
+ <label>🖼️ Elegir de la galería<input id="foto" type="file" accept="image/*"></label>
+ <label class="full">Notas<textarea name="notas" rows="3">${esc(p.notas)}</textarea></label>
+ <button class="pri full">Guardar</button>
+ ${p.id?'<button type="button" class="full" id="del">Borrar propiedad</button>':""}</form>`;
+}
+function csv(){
+ const head=["External_Id__c","Name","Zona__c","Tipo__c","Operacion__c","Precio_USD__c","M2_Cubiertos__c","M2_Totales__c","Ambientes__c","Etapa__c","Puntaje__c","Inmobiliaria__c","Telefono__c","URL__c","Notas__c","Dormitorios__c","Apto_Credito__c","Visita__c","Contacto__c","Cochera__c","Balcon__c","Luminosidad__c","Antiguedad__c","Expensas__c","Condicion__c","Amenities__c"];
+ const cell=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ return [head.join(","),...props.filter(p=>!p.demo).map(p=>[p.id,p.dir,p.zona,p.tipo,p.op,p.precio||"",p.cub||"",p.tot||"",p.amb||"",p.etapa,score(p)?score(p).toFixed(1):"",p.inmo,p.tel,p.url,p.notas,p.dorm||"",p.credito?"si":"",p.visita,...EXTRA.map(k=>p[k])].map(cell).join(","))].join("\n");
+}
+function dataView(){
+ return `<p>Los datos quedan <b>solo en este navegador</b>. Copiá el respaldo seguido.</p>
+ <div class="bar"><button id="cb">Copiar respaldo</button><button id="cs">Copiar CSV para Salesforce</button><button id="cl">Copiar CSV de conversaciones</button><button id="nodemo">Quitar ejemplos</button></div>
+ <label>Texto copiado o respaldo a restaurar<textarea id="io" rows="10"></textarea></label>
+ <div class="row"><button id="rest">Restaurar respaldo (reemplaza todo)</button></div>`;
+}
+
+// Conversaciones: reglas fijas, sin IA. La persona decide y escribe el mensaje.
+function cleanLog(a){return Array.isArray(a)?a.map(e=>Object.fromEntries(LF.map(k=>[k,String(e&&e[k]||"")]))):[]}
+const ROLES=["Vendedor","Comprador","Inmobiliaria"];
+const GOALS={"Pedir información":["¿Qué dato concreto te falta?","Preguntá una o dos cosas por vez."],
+"Coordinar visita":["¿Qué días y horarios podés de verdad?","Ofrecé dos opciones concretas."],
+"Negociar precio":["¿Cuál es tu límite? No lo escribas en el mensaje.","¿En qué dato apoyás tu número? (USD/m² de la zona, estado)"],
+"Hacer seguimiento":["¿Qué quedó pendiente y de quién?","Un seguimiento corto, sin reclamo."],
+"Destrabar un conflicto":["¿Qué le preocupa a la otra persona?","Separá el hecho de tu enojo."],
+"Cerrar o descartar":["¿Qué condición tiene que estar por escrito?","Si descartás, dejá la puerta abierta."]};
+const RULES=[
+[/urgen|cuanto antes|lo antes posible|ya mismo|necesito (si o si|cerrar|vender|comprar|mudar)/,"Mostrás apuro: puede debilitar tu posición."],
+[/me encant|enamor|es (justo )?lo que (buscaba|queria)|la quiero/,"Mostrás mucho interés: puede subir el precio o endurecer la negociación."],
+[/mi (maximo|tope|presupuesto)|como maximo|hasta usd|puedo (pagar|llegar)|lo minimo que/,"Estás revelando tu límite."],
+[/ridicul|una verguenza|un chiste|estafa|me (estan|estas) cargando|carisim|no vale/,"Puede leerse como ataque: nombrá el dato en vez del juicio."],
+[/siempre|nunca/,"Evitá «siempre» y «nunca»: invitan a discutir."],
+[/\bsi o si\b|ultima oferta|o nada|tiene que/,"Suena a ultimátum: usalo solo si estás dispuesto a retirarte."]];
+const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function check(t){
+ const n=norm(t),w=RULES.filter(([r])=>r.test(n)).map(x=>x[1]);
+ if(t.length>400)w.push("Es largo: dejá una sola idea principal.");
+ if(/!{2,}/.test(t)||(t.length>20&&t===t.toUpperCase()))w.push("Mayúsculas o exclamaciones suben el tono.");
+ return w;
+}
+let conv="",draft={};
+function convView(){
+ if(!props.length)return "<p>Primero cargá una propiedad.</p>";
+ if(!props.some(p=>p.id===conv))conv=props[0].id;
+ const p=props.find(x=>x.id===conv),d=draft;
+ const sel=(k,l,a)=>`<label>${l}<select name="${k}" data-d="${k}">${a.map(v=>`<option ${d[k]===v?"selected":""}>${v}</option>`).join("")}</select></label>`;
+ const goal=d.objetivo||Object.keys(GOALS)[0];
+ return `<form id="c"><label class="full">Propiedad<select id="conv">${props.map(x=>`<option value="${esc(x.id)}" ${x.id===conv?"selected":""}>${esc(x.dir)}</option>`).join("")}</select></label>
+ ${sel("rol","Hablo con",ROLES)}<label>Nombre<input data-d="nombre" value="${esc(d.nombre)}"></label>
+ ${sel("canal","Canal",["WhatsApp","Llamada","Email","En persona"])}${sel("objetivo","Mi objetivo",Object.keys(GOALS))}
+ <div class="full card"><b>Antes de escribir</b><ul id="guide">${GOALS[goal].map(x=>`<li>${x}</li>`).join("")}</ul></div>
+ <label>Teléfono con código de país<input type="tel" data-d="tel" value="${esc(d.tel)}" placeholder="54 9 11 …"></label>
+ <label>Volver a contactar el<input type="date" data-d="prox" value="${esc(d.prox)}"></label>
+ <label class="full">Qué me dijo<textarea rows="2" data-d="dijo">${esc(d.dijo)}</textarea></label>
+ <label class="full">Lo que voy a decir (o dije), con mis palabras<textarea rows="4" data-d="mensaje" required>${esc(d.mensaje)}</textarea></label>
+ <ul class="full high" id="warn">${check(d.mensaje||"").map(x=>`<li>${x}</li>`).join("")}</ul>
+ <button class="pri full">Registrar</button>
+ <button type="button" class="full" id="cm">Copiar mensaje</button><div class="full" id="wa">${waLink(d.tel)}</div>
+ <textarea class="full" id="io" rows="2" aria-label="Texto copiado" hidden></textarea></form>
+ <h3>Historial (${p.log.length})</h3>${p.log.map((e,i)=>`<article class="card"><div class="mu">${esc(e.fecha)} · ${esc(e.rol)} ${esc(e.nombre)} · ${esc(e.canal)} · ${esc(e.objetivo)}</div>
+ ${e.dijo?`<div><b>Me dijo:</b> ${esc(e.dijo)}</div>`:""}<div><b>Yo:</b> ${esc(e.mensaje)}</div>
+ ${e.avisos?`<div class="mu">Avisos: ${esc(e.avisos)}</div>`:""}
+ ${e.prox?`<div>Volver a contactar: ${esc(e.prox)}${e.hecho?" · hecho":""}</div>`:""}${waLink(e.tel)}
+ <label>Respuesta o resultado<textarea rows="2" data-resp="${i}">${esc(e.respuesta)}</textarea></label></article>`).reverse().join("")||'<p class="mu">Sin registros.</p>'}`;
+}
+const today=()=>new Date().toLocaleDateString("sv-SE");
+function waLink(t){const n=String(t||"").replace(/\D/g,"");return n.length>=10?`<a href="https://wa.me/${n}" target="_blank" rel="noopener">Abrir WhatsApp (+${n})</a>`:""}
+function agendaView(){
+ const a=props.flatMap(p=>p.log.map((e,i)=>({p,e,i}))).filter(x=>x.e.prox&&!x.e.hecho).sort((x,y)=>x.e.prox.localeCompare(y.e.prox));
+ return `<h3>Pendientes (${a.length})</h3>${a.map(({p,e,i})=>`<article class="card"><b class="${e.prox<=today()?"high":""}">${esc(e.prox)}${e.prox<today()?" · vencido":e.prox===today()?" · hoy":""}</b>
+ <div>${esc(p.dir)} · ${esc(e.rol)} ${esc(e.nombre)}</div><div class="mu">${esc(e.objetivo)} · último: ${esc(e.mensaje)}</div>
+ <div class="mu">${esc(e.tel)}</div>${waLink(e.tel)}
+ <div class="row"><button data-go="${esc(p.id)}" data-i="${i}">Registrar contacto</button><button data-done="${esc(p.id)}" data-i="${i}">Marcar hecho</button></div></article>`).join("")||'<p class="mu">No hay contactos pendientes.</p>'}`;
+}
+function csvCell(v){let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+function csvLog(){
+ const head=["Propiedad_External_Id__c","Propiedad","ActivityDate","Rol__c","Contacto","Canal__c","Objetivo__c","Dijo__c","Mensaje__c","Avisos__c","Respuesta__c","Telefono_Contacto__c","Proximo_Contacto__c","Hecho__c"];
+ return [head.join(","),...props.filter(p=>!p.demo).flatMap(p=>p.log.map(e=>[p.id,p.dir,...LF.map(k=>e[k])].map(csvCell).join(",")))].join("\n");
+}
+function render(){
+ const act=props.filter(p=>p.etapa!=="Descartada");
+ $("#stats").textContent=`Total ${props.length} · Activas ${act.length} · Promedio venta ${usd(avg(act.filter(p=>p.op==="Venta").map(m2).filter(Boolean)))}/m² cub.`;
+ $("#nav").innerHTML=TABS.map(t=>`<button data-tab="${t}" aria-current="${t===tab}">${t}</button>`).join("");
+ $("#q").hidden=!["Tablero","Ranking","Comparar","Mapa"].includes(tab);$("#q").value=q;
+ $("#add").hidden=tab!=="Tablero";$("#stats").hidden=tab!=="Tablero";
+ $("#view").innerHTML=tab==="Cargar"?formView():tab==="Datos"?dataView():tab==="Conversar"?convView():tab==="Agenda"?agendaView():filters();
+ if($("#list"))$("#list").innerHTML=list();
+}
+function copy(text){$("#io").value=text;$("#io").select();
+ (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>say("Copiado."),()=>say("Copialo a mano desde el cuadro."))}
+function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const i=new Image();i.onerror=no;i.onload=()=>{const k=Math.min(1,640/i.width),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.7))};i.src=r.result};r.readAsDataURL(file)})}
+
+let armed="";
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.id==="add"){edit=null;tab="Cargar";say("");render();scrollTo(0,0)}
+ else if(b.dataset.open){b.closest(".prop").querySelector(".rates").classList.toggle("open")}
+ else if(b.dataset.tab){tab=b.dataset.tab;edit=null;armed="";say("");render()}
+ else if(b.dataset.edit){edit=b.dataset.edit;tab="Cargar";say("");render();scrollTo(0,0)}
+ else if(b.id==="del"){if(armed!==edit){armed=edit;b.textContent="Se borra también su historial. Tocá de nuevo";return}props=props.filter(p=>p.id!==edit);edit=null;armed="";tab="Tablero";save();render()}
+ else if(b.dataset.done){props.find(p=>p.id===b.dataset.done).log[+b.dataset.i].hecho="si";save();render()}
+ else if(b.dataset.go){const e=props.find(p=>p.id===b.dataset.go).log[+b.dataset.i];conv=b.dataset.go;draft={rol:e.rol,nombre:e.nombre,canal:e.canal,objetivo:"Hacer seguimiento",tel:e.tel};tab="Conversar";say("");render();scrollTo(0,0)}
+ else if(b.id==="cm"){if(!(draft.mensaje||"").trim()){say("Escribí el mensaje.");return}$("#io").hidden=false;copy(draft.mensaje)}
+ else if(b.id==="cb")copy(JSON.stringify(props));
+ else if(b.id==="cs"){if(!props.some(p=>!p.demo))say("Todavía no hay propiedades propias para exportar.");else copy(csv())}
+ else if(b.id==="cl"){if(!props.some(p=>!p.demo&&p.log.length))say("Todavía no hay conversaciones propias para exportar.");else copy(csvLog())}
+ else if(b.id==="nodemo"){props=props.filter(p=>!p.demo||p.log.length);sel=[];save();render();say("Ejemplos quitados.")}
+ else if(b.id==="rest"){try{const d=JSON.parse($("#io").value);if(!Array.isArray(d))throw 0;props=d.map(clean);sel=[];save();render();say("Respaldo restaurado: "+props.length+" propiedades.")}catch(x){say("Ese texto no es un respaldo válido.")}}
+});
+document.addEventListener("input",e=>{
+ const k=e.target.dataset.d;
+ if(k){draft[k]=e.target.value;
+  if(k==="mensaje")$("#warn").innerHTML=check(draft.mensaje).map(x=>`<li>${x}</li>`).join("");
+  if(k==="tel")$("#wa").innerHTML=waLink(draft.tel);
+  if(k==="objetivo")$("#guide").innerHTML=GOALS[draft.objetivo].map(x=>`<li>${x}</li>`).join("")}
+ if(e.target.dataset.resp!==undefined){props.find(p=>p.id===conv).log[+e.target.dataset.resp].respuesta=e.target.value;save()}
+ if(e.target.id==="q"){q=e.target.value;$("#list").innerHTML=list()}
+});
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.id==="conv"){conv=t.value;draft={};render()}
+ else if(t.id==="zona"){zona=t.value;$("#list").innerHTML=list()}
+ else if(t.id==="inmo"){inmo=t.value;$("#list").innerHTML=list()}
+ else if(t.dataset.stage){props.find(p=>p.id===t.dataset.stage).etapa=t.value;save();render()}
+ else if(t.dataset.rate){const p=props.find(x=>x.id===t.dataset.id);if(t.value)p.r[t.dataset.rate]=+t.value;else delete p.r[t.dataset.rate];save();const sc=score(p);t.closest(".prop").querySelector(".rate").textContent=sc?sc.toFixed(1):"—"}
+ else if(t.dataset.cmp){const id=t.dataset.cmp;sel=sel.filter(x=>x!==id);if(t.checked){if(sel.length<3)sel.push(id);else say("Máximo 3.")}$("#list").innerHTML=list()}
+});
+document.addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(e.target.id==="c"){
+  const m=(draft.mensaje||"").trim();if(!m){say("Escribí el mensaje.");return}
+  props.find(p=>p.id===conv).log.push(...cleanLog([{rol:ROLES[0],canal:"WhatsApp",objetivo:Object.keys(GOALS)[0],...draft,mensaje:m,fecha:new Date().toLocaleString("sv-SE").slice(0,16),avisos:check(m).join(" ")}]));
+  draft={rol:draft.rol,nombre:draft.nombre,canal:draft.canal,objetivo:draft.objetivo,tel:draft.tel};say("Registrado.");save();render();return}
+ const d=Object.fromEntries(new FormData(e.target)),old=props.find(x=>x.id===edit)||{};
+ if(d.url&&props.some(p=>p.url===d.url&&p.id!==old.id)){say("Ese link ya está cargado.");return}
+ let foto=old.foto||"";const file=$("#cam").files[0]||$("#foto").files[0];
+ d.dir=altura(d.dir);
+ if(file){try{foto=await shrink(file)}catch(x){say("No pude leer esa imagen.");return}}
+ const p=clean({...old,...d,foto,demo:false});
+ props=old.id?props.map(x=>x.id===old.id?p:x):[...props,p];
+ edit=null;tab="Tablero";q="";zona="";inmo="";say("Guardada.");save();render();
+});
+render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
